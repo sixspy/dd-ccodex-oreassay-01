@@ -29,7 +29,11 @@ def list_samples(
 ):
     with connect() as conn:
         q = (
-            "SELECT s.*, l.code lot_code FROM sample_seals s "
+            "SELECT s.*, l.code lot_code, "
+            "(SELECT g.code FROM grade_certs g WHERE g.sample_id=s.id "
+            "AND g.cert_kind='official' AND g.status='active' ORDER BY g.id DESC LIMIT 1) "
+            "official_cert_code "
+            "FROM sample_seals s "
             "JOIN ore_lots l ON l.id=s.lot_id WHERE 1=1"
         )
         args: list = []
@@ -47,7 +51,11 @@ def list_samples(
 def get_sample(sample_id: int, user=Depends(current_user)):
     with connect() as conn:
         row = conn.execute(
-            "SELECT s.*, l.code lot_code FROM sample_seals s "
+            "SELECT s.*, l.code lot_code, "
+            "(SELECT g.code FROM grade_certs g WHERE g.sample_id=s.id "
+            "AND g.cert_kind='official' AND g.status='active' ORDER BY g.id DESC LIMIT 1) "
+            "official_cert_code "
+            "FROM sample_seals s "
             "JOIN ore_lots l ON l.id=s.lot_id WHERE s.id=?",
             (sample_id,),
         ).fetchone()

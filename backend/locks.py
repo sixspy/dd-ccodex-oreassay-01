@@ -13,6 +13,19 @@ from db import audit, connect, row_to_dict, rows_to_list
 
 router = APIRouter(prefix="/api/locks", tags=["locks"])
 
+# 并发争用占位键：封样→正式品位证写路径互斥闸
+SEAL_GRADE_MUTEX = "封样出证互斥"
+
+
+def record_contention(conn, resource_key: str, holder: str, reason: str = "") -> None:
+    """抢锁落败方只记争用事件（contend），不落 acquire、禁写正式成功位。"""
+    code = f"LKC-{int(time.time() * 1000) % 10_000_000:07d}-{os.urandom(2).hex()}"
+    conn.execute(
+        "INSERT INTO lock_events(code,resource_key,holder,action,reason,created_at) "
+        "VALUES(?,?,?,?,?,?)",
+        (code, resource_key, holder, "contend", reason, time.time()),
+    )
+
 
 class LockBody(BaseModel):
     resource_key: str

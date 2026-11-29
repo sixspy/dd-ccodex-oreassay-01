@@ -31,7 +31,7 @@ class AssayResultBody(BaseModel):
 def list_assays(user=Depends(current_user), sample_id: int | None = Query(None)):
     with connect() as conn:
         q = (
-            "SELECT a.*, s.code sample_code, b.name bench_name FROM assay_runs a "
+            "SELECT a.*, s.code sample_code, s.status sample_status, b.name bench_name FROM assay_runs a "
             "JOIN sample_seals s ON s.id=a.sample_id "
             "LEFT JOIN lab_benches b ON b.id=a.bench_id WHERE 1=1"
         )
@@ -46,7 +46,11 @@ def list_assays(user=Depends(current_user), sample_id: int | None = Query(None))
 @router.get("/{assay_id}")
 def get_assay(assay_id: int, user=Depends(current_user)):
     with connect() as conn:
-        row = conn.execute("SELECT * FROM assay_runs WHERE id=?", (assay_id,)).fetchone()
+        row = conn.execute(
+            "SELECT a.*, s.status sample_status FROM assay_runs a "
+            "JOIN sample_seals s ON s.id=a.sample_id WHERE a.id=?",
+            (assay_id,),
+        ).fetchone()
         if not row:
             raise HTTPException(404, "化验单不存在")
         return row_to_dict(row)
